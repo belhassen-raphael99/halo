@@ -98,7 +98,7 @@ The interface speaks English, French and Hebrew (right to left).
 
 Drag the bar anywhere and it stays where you drop it. Drop it within 90 pt of a screen edge and it snaps there like a magnet:
 
-- **Left or right**: the bar turns vertical.
+- **Left or right**: the bar turns vertical. It stays below the window buttons, toolbar and tabs of the app underneath, so it never takes their clicks; with many sessions its icons shrink to fit, like the Dock's.
 - **Bottom**: it sits like the Dock.
 - **Top**: it melts into the notch like a Dynamic Island and stays compact. You see three icons, the most urgent first; slide the pointer along it to scroll through the others.
 
@@ -196,7 +196,7 @@ Don't like one? Right-click the icon → **Another icon** moves to the next cand
 
 <br>
 
-- **Icon** 46 pt by default (26–76). Padding is 10 pt and the bar's corner radius 22 pt, both scaling with the icon. Spacing is 8 pt (scaled) plus 4 pt on each side for the rings, so two working neighbours never touch.
+- **Icon** 46 pt by default (26–76, down to 16 when a vertical bar has to shrink to fit). Padding is 10 pt and the bar's corner radius 22 pt, both scaling with the icon. Spacing is 8 pt (scaled) plus 4 pt on each side for the rings, so two working neighbours never touch.
 - **Divider** between live and paused sessions, 70 % of the icon height, like the Dock's.
 - **Hover** picks the icon under the pointer with 16 pt of stickiness, so reaching for a corner ✕ never slips to the neighbour.
 - **Notch island**: a square top flush with the screen edge, 10 pt outward "ears" where it meets the menu bar, and a 22 pt rounded bottom. It is at least as wide as the notch plus 48 pt.

@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="0.4.3"
+VERSION="0.4.4"
 APP="build/Halo.app"
 # Assemblée et signée hors du dossier du projet : le Bureau peut être synchronisé par iCloud,
 # qui pose des attributs étendus (FinderInfo) sur les fichiers ; une signature posée par-dessus

@@ -33,9 +33,19 @@ final class DockLayout {
         self.settings = settings
     }
 
+    /// Icon size when a vertical bar is too long for the screen at the size you chose.
+    var fittedItem: CGFloat?
+
     /// Icon size and magnification come from the settings (pinch, menu, Settings window).
-    var metrics: DockMetrics {
+    var chosenMetrics: DockMetrics {
         DockMetrics(item: settings.iconSize, maxScale: settings.zoomEnabled ? settings.magnification : 1)
+    }
+
+    /// The bar as shown: at the size you chose, or smaller if it would not fit.
+    var metrics: DockMetrics {
+        var metrics = chosenMetrics
+        if let fittedItem { metrics.item = min(metrics.item, fittedItem) }
+        return metrics
     }
 
     /// Extra room at the top of the window, taken by the notch.

@@ -6,6 +6,13 @@ import SwiftUI
 final class HaloPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    /// macOS pushes down a window that sticks out above the screen. A vertical bar's window does
+    /// (its headroom is empty), and the bar inside it would not end up where it was placed.
+    var mayStickOut = false
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        mayStickOut ? frameRect : super.constrainFrameRect(frameRect, to: screen)
+    }
 }
 
 /// Lets the first click on an inactive window reach the icon instead of being eaten.
@@ -455,7 +462,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     // MARK: - Placement
 
     private func applyPlacement(animated: Bool) {
+        fitToScreen()
         let target = resolve(placement)
+        panel.mayStickOut = !target.edge.isHorizontal
         let reshaped = layout.edge != target.edge || layout.notch != target.notch
         if reshaped {
             layout.edge = target.edge
@@ -477,6 +486,16 @@ final class AppController: NSObject, NSApplicationDelegate {
         } else {
             panel.setFrame(target.frame, display: true)
         }
+    }
+
+    /// A vertical bar with many sessions gets smaller icons rather than reach the apps' tabs.
+    private func fitToScreen() {
+        var item: CGFloat?
+        if case .docked(let edge, let point) = placement, !edge.isHorizontal {
+            let screen = Self.screen(containing: point) ?? NSScreen.screens[0]
+            item = layout.chosenMetrics.fitted(strip, in: screen.visibleFrame).item
+        }
+        if layout.fittedItem != item { layout.fittedItem = item }
     }
 
     private func resolve(_ placement: Placement)
@@ -508,7 +527,9 @@ final class AppController: NSObject, NSApplicationDelegate {
                                              width: size.width, height: size.height), .floating)
             case .left, .right:
                 let size = layout.metrics.windowSize(shown, edge: edge)
-                let y = Self.clamp(point.y, visible.minY + half + margin, visible.maxY - half - margin)
+                let limits = layout.metrics.verticalLimits(in: visible)
+                // Still too long with the smallest icons: it sticks out at the bottom, not over the tabs.
+                let y = min(max(point.y, limits.bottom + half), limits.top - half)
                 let x = edge == .left ? visible.minX + margin : visible.maxX - margin - size.width
                 return (edge, nil, NSRect(x: x, y: y - size.height / 2, width: size.width, height: size.height), .floating)
             case .top:
@@ -624,7 +645,9 @@ final class AppController: NSObject, NSApplicationDelegate {
             }
         case .magnify where event.window === panel:
             // Pinch on the trackpad to shrink or grow the bar.
-            setIconSize(settings.iconSize * (1 + event.magnification))
+            // Shrinking starts from the size shown, which may already be smaller than the one chosen.
+            let from = event.magnification < 0 ? min(settings.iconSize, Double(layout.metrics.item)) : settings.iconSize
+            setIconSize(from * (1 + event.magnification))
         case .leftMouseUp:
             if dragging {
                 lastDragEnd = Date()
@@ -651,11 +674,13 @@ final class AppController: NSObject, NSApplicationDelegate {
         if pointer.hover != nil {
             // Magnified icons stick out of the bar and widen it: keep them reachable.
             let lift = layout.metrics.lift
+            // Upwards, a vertical bar only takes the room it can grow into: the apps' tabs are above.
+            let up = min(40, layout.metrics.swell)
             switch edge {
             case .bottom: zone = CGRect(x: zone.minX - 40, y: zone.minY - lift, width: zone.width + 80, height: zone.height + lift)
             case .top: zone = CGRect(x: zone.minX - 40, y: zone.minY, width: zone.width + 80, height: zone.height + lift)
-            case .left: zone = CGRect(x: zone.minX, y: zone.minY - 40, width: zone.width + lift, height: zone.height + 80)
-            case .right: zone = CGRect(x: zone.minX - lift, y: zone.minY - 40, width: zone.width + lift, height: zone.height + 80)
+            case .left: zone = CGRect(x: zone.minX, y: zone.minY - up, width: zone.width + lift, height: zone.height + up + 40)
+            case .right: zone = CGRect(x: zone.minX - lift, y: zone.minY - up, width: zone.width + lift, height: zone.height + up + 40)
             }
         }
         // Auto-hidden, the bar comes back when the pointer reaches its place, up to the screen edge.

@@ -83,11 +83,17 @@ struct DockMetrics: Equatable {
     var sigma: CGFloat { 48 * unit }
     /// Gap kept between the bar and the screen edge.
     var screenMargin: CGFloat { 6 }
+    /// Under the menu bar, where apps keep their window buttons, toolbar and tabs.
+    static let appToolbarHeight: CGFloat = 90
+    /// How small `fitted` may make the icons: smaller than you can choose yourself.
+    static let smallestFittedItem: CGFloat = 16
     var cornerRadius: CGFloat { 22 * unit }
 
     var barThickness: CGFloat { item + padding * 2 }
     /// How far magnified icons stick out of the bar.
     var lift: CGFloat { item * (maxScale - 1) + 8 }
+    /// How far each end of the bar moves out, at most, to make room for magnified icons.
+    var swell: CGFloat { (maxScale - 1) * item * sigma * (2 * CGFloat.pi).squareRoot() / (item + spacing) / 2 }
     /// Room beside the bar for magnified icons and the hover card.
     var horizontalHeadroom: CGFloat { lift + 190 }
     var verticalHeadroom: CGFloat { lift + 320 }
@@ -145,6 +151,23 @@ struct DockMetrics: Equatable {
             return CGRect(x: windowSize.width - barThickness, y: (windowSize.height - length) / 2,
                           width: barThickness, height: length)
         }
+    }
+
+    /// Where a vertical bar may go, in screen coordinates: even magnified, it stays below the
+    /// apps' toolbars and tabs, which it would otherwise cover and take the clicks of.
+    func verticalLimits(in visible: CGRect) -> (bottom: CGFloat, top: CGFloat) {
+        (visible.minY + screenMargin, visible.maxY - Self.appToolbarHeight - screenMargin - swell)
+    }
+
+    /// The same bar, its icons made just small enough for a vertical bar to fit, like the Dock.
+    func fitted(_ strip: Strip, in visible: CGRect) -> DockMetrics {
+        var metrics = self
+        while metrics.item > Self.smallestFittedItem {
+            let limits = metrics.verticalLimits(in: visible)
+            if metrics.barLength(strip) <= limits.top - limits.bottom { break }
+            metrics.item = max(metrics.item - 0.5, Self.smallestFittedItem)
+        }
+        return metrics
     }
 
     /// Dock-style fish-eye: full size under the pointer, easing back to 1 with distance.
